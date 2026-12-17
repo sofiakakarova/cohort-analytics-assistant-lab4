@@ -1,0 +1,72 @@
+<!doctype html><html lang="uk"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Когорта · Аналітичний асистент</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#162c41;font:15px/1.45 Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1200px;padding:22px 32px 30px;margin:auto}header,.row,nav,.brand{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header,.row{justify-content:space-between}.brand{font-size:24px;letter-spacing:-.9px;font-weight:bold}
+.logo{background:linear-gradient(140deg,#13334d,#147b7d);border-radius:10px;padding:8px 10px;line-height:0}
+small,.muted{color:#526579;font-size:14px}.pill{border-radius:18px;color:#086359;background:#d9eeeb;padding:5px 12px;font-size:13px;font-weight:bold}
+nav{border-bottom:1px solid #cbd5df;margin:15px 0 20px;gap:24px}button,select{font:inherit;color:inherit;cursor:pointer}
+button{background:none;border:none;padding:9px 0;border-bottom:3px solid transparent;color:#556a7e;font-weight:bold}
+button.on,button:hover{color:#006963;border-color:#007d77}select{border:1px solid #c9d3dd;background:white;border-radius:7px;padding:7px 12px;max-width:100%}
+h1,h2,h3,p{margin:0}h1{font-size:26px;letter-spacing:-.5px}h2{font-size:19px;letter-spacing:-.35px}h3{font-size:16px}p{margin-top:7px}section,.card{background:white;border:1px solid #dce2ea;border-radius:12px;padding:17px 20px;margin-top:14px;min-width:0}
+.cards,.grid{display:grid;gap:14px;grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr 1fr}.big{font-size:32px;letter-spacing:-1px;font-weight:bold;display:block}.red{color:#af422a}.green{color:#007466}
+.hero{background:#142f46;color:white}.hero .muted,.hero small{color:#ccdee8}.hero .big{color:#91e0d4}
+.chart{display:block;width:100%;margin:12px auto}table{border-collapse:collapse;width:100%;margin:9px 0}th,td{font-size:14px;text-align:right;padding:7px 9px;border-bottom:1px solid #e5ebef}th{color:#526579;background:#f3f7fa}td:first-child,th:first-child{text-align:left}td:first-child{overflow-wrap:anywhere}
+.scroll{overflow:auto}tr:last-child td{border:0}.strip{padding:10px 14px;background:#eef7f5;border-left:3px solid #00736e;margin:10px 0 0}.headline{padding-bottom:4px}
+.key{color:#006a63;font-weight:bold;font-size:13px;letter-spacing:1px;text-transform:uppercase}.hint{margin-top:12px;color:#526579;font-size:14px}
+.bar{height:7px;border-radius:3px;background:#bc513b;display:inline-block;margin-right:9px;vertical-align:middle}
+.rules{font-size:14px;margin-top:14px;color:#516575}.caps{font-size:12px;font-weight:bold;letter-spacing:1px}.foot{border-top:1px solid #ccd7df;margin-top:24px;padding-top:10px;color:#526579;font-size:13px}
+@media(max-width:720px){main{padding:14px}.cards,.grid{grid-template-columns:1fr;gap:0}nav{gap:10px;font-size:13px}section,.card{padding:13px}h1{font-size:21px}.big{font-size:26px}.chart{min-width:670px}.brand{font-size:21px}th,td{font-size:13px}}
+</style>
+<main><header><div class="brand"><span class="logo"><svg width="20" height="23" viewBox="0 0 20 23"><path d="M2 20V12M10 20V3M18 20V8" stroke="#c2fff2" stroke-width="4" stroke-linecap="round"/></svg></span>Когорта <small style="font-weight:400;letter-spacing:0">Аналітичний асистент</small></div><span class="pill" id="mode"></span></header>
+<nav id="nav"></nav><div id="page"></div>
+<div class="foot row"><span>Лабораторна робота № 4 · Продуктова аналітика</span><span id="end"></span></div></main>
+<script type="application/json" id="payload">__PAYLOAD__</script>
+<script>
+const {data:d,answer:q,source,facts,metric}=JSON.parse(document.getElementById('payload').textContent)
+const $=id=>document.getElementById(id),esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const num=(x,n=0)=>Number(x).toLocaleString('uk-UA',{minimumFractionDigits:n,maximumFractionDigits:n})
+const pct=(k,n)=>n?num(100*k/n,2)+' %':'—', pp=x=>(x>0?'+':'')+num(x,2)+' в. п.'
+const date=s=>s.split('-').reverse().join('.'), day=s=>date(s).slice(0,5)
+const prev=s=>new Date(Date.parse(s)-86400000).toISOString().slice(0,10)
+const range=(a,b)=>day(a)+'–'+date(prev(b))
+const [lo,mid,hi]=d.bounds,A=range(lo,mid),B=range(mid,hi),a=d.a,b=d.b
+const cols={platform:'Платформа',country:'Країна',channel:'Канал'},tabs=['Огляд','Внесок сегментів','Гіпотези','Якість даних','Для керівника']
+let m=metric,dim='platform',page=0,table='events'
+$('mode').textContent=source;$('end').textContent='Дані до '+date(d.cutoff)+' включно'
+function select(options,key,id){return '<select aria-label="'+id+'" id="'+id+'">'+Object.entries(options).map(([k,v])=>'<option value="'+k+'" '+(key===k?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'}
+function head(t,x=''){return '<div class="row headline"><h1>'+esc(t)+'</h1><div class="row">'+x+'</div></div>'}
+function tbl(fields,rows){return '<div class="scroll"><table><thead><tr>'+fields.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'}
+function card(title,value,small,cl=''){return '<div class="card"><small>'+title+'</small><strong class="big '+cl+'">'+value+'</strong><small>'+small+'</small></div>'}
+function metricHeader(title,extra=''){
+let delta=100*(b[m]/b.n-a[m]/a.n)
+return head(title,select(d.labels,m,'metric')+extra)+'<div class="cards">'+card('A · '+A,pct(a[m],a.n),num(a[m])+' із '+num(a.n)+' користувачів')+card('B · '+B,pct(b[m],b.n),num(b[m])+' із '+num(b.n)+' користувачів')+card('Зміна B − A',pp(delta),'Повні 28 днів для обох груп',delta<0?'red':'green')+'</div>'}
+function plot(t){
+if(!t.weekly.length)return '<p>Немає повних тижнів.</p>'
+const w=t.weekly,dx=975/w.length,lim=Math.max(5,Math.ceil(Math.max(...w.map(v=>100*v[2]/v[1]))/5)*5)
+let svg='<div class="scroll"><svg class="chart" viewBox="0 0 1050 199" role="img" aria-label="Частки за тижнями реєстрації">'
+for(let i=0;i<5;i++){let y=17+i*37;svg+='<path d="M58 '+y+'h980" stroke="#dce4eb"/><text x="47" y="'+(y+5)+'" text-anchor="end" font-size="13" fill="#53667b">'+num(lim*(1-i/4),1)+'%</text>'}
+w.forEach(([s,n,k],i)=>{const h=148*100*k/n/lim,x=60+i*dx
+svg+='<rect rx="3" x="'+(x+dx*.15)+'" y="'+(165-h)+'" width="'+(dx*.7)+'" height="'+h+'" fill="'+(t.split&&s>=t.split?'#bf543b':'#137f7a')+'"><title>'+date(s)+' · '+k+'/'+n+' · '+pct(k,n)+'</title></rect>'
+if(i%Math.ceil(w.length/13)===0)svg+='<text x="'+(x+dx*.5)+'" y="186" text-anchor="middle" font-size="13" fill="#526579">'+day(s)+'</text>'
+})
+return svg+'</svg></div>'}
+function overview(){const t=d.metrics[m].tree
+return metricHeader(d.labels[m])+'<section><div class="row"><h2>Когорти за тижнем реєстрації</h2><span class="muted">Увесь журнал · повні тижні</span></div>'+plot(t)+'<div class="strip">'+(t.split?'<b>Межа за деревом рішень · '+date(t.split)+'</b> &nbsp; До межі '+pct(t.left[m],t.left.n)+' ('+t.left[m]+'/'+t.left.n+'), від межі '+pct(t.right[m],t.right.n)+' ('+t.right[m]+'/'+t.right.n+').':'Недостатньо даних для поділу.')+'</div><p class="hint">Дерево шукає один поділ за тижнем реєстрації. Він показує різницю між групами й не встановлює причини.</p></section><section><h2>Кого включено в порівняння</h2><p>У періодах A і B зареєстровано '+num(d.registrations[0])+' та '+num(d.registrations[1])+' людей. Без повних 28 днів залишилося '+num(d.registrations[0]-a.n)+' та '+num(d.registrations[1]-b.n)+' відповідно. W1 означає відкриття на днях 7–13.</p></section>'}
+function segments(){
+const r=[...d.metrics[m].segments[dim]].sort((x,y)=>Math.abs(y.pp)-Math.abs(x.pp)),max=Math.max(.01,...r.map(t=>Math.abs(t.pp)))
+return metricHeader('Внесок у зміну',select(cols,dim,'dimension'))+'<section><h2>Де змінилася частка результатів</h2>'+tbl([cols[dim],'Особи A / база','Частка A','Особи B / база','Частка B','Внесок'],r.map(t=>[esc(t.name),t.ka+' / '+t.na,pct(t.ka,t.na),t.kb+' / '+t.nb,pct(t.kb,t.nb),'<span class="bar" style="width:'+Math.round(80*Math.abs(t.pp)/max)+'px;background:'+(t.pp<0?'#bc513b':'#007466')+'"></span><b>'+pp(t.pp)+'</b>']))+'<div class="strip"><b>Сума внесків · '+pp(r.reduce((z,t)=>z+t.pp,0))+'</b> &nbsp; Внесок = 100 × (результати сегмента B / усі B − результати сегмента A / усі A).</div><p class="hint">Кожну людину враховано лише один раз. Частка всередині сегмента має власний знаменник. Різні розрізи не додаються. Тире означає відсутність бази.</p></section>'}
+function ideas(){return head('Що перевірити далі')+'<small>Конверсія в покупку · '+A+' → '+B+' · факти взято з розрахунків</small><div class="grid">'+q.hypotheses.map(h=>'<section><div class="key">'+esc(h.id)+' &nbsp; '+esc(facts[h.id].split(' · ')[0])+'</div><h2 style="margin-top:4px">'+esc(facts[h.id].split(' · ').slice(1).join(' · '))+'</h2><p>'+esc(h.idea)+'</p><p class="muted"><b>Перевірка.</b> '+esc(h.test)+'</p></section>').join('')+'</div>'}
+function audit(){
+let t=d.audit.tables,i=d.audit.issues
+return head('Аудит трьох CSV')+'<section>'+tbl(['Таблиця','Вхід','Точні повтори','Після читання пропусків¹','Залишено'],Object.entries(t).map(([k,r])=>[k+'.csv',num(r.rows),r.exact,r.parsed,num(r.kept)]))+'<small>¹ Усього повторів, коли null та порожній рядок однакові. Стовпці повторів не підсумовуються.</small><p>'+esc(q.eda)+'</p></section><section><div class="row"><h2>Поля до очищення</h2>'+select({events:'events.csv',users:'users.csv',subscriptions:'subscriptions.csv'},table,'table')+'</div>'+tbl(['Поле','Тип CSV у Pandas','Роль','Пропуски','Унікальні без пропусків'],Object.entries(t[table].fields).map(([k,v])=>[esc(k),...v.map(esc)]))+'<div class="strip">Без ID · '+i.missing+' &nbsp; | &nbsp; Без профілю · '+i.orphan+' &nbsp; | &nbsp; Пізні події · '+i.late+' &nbsp; | &nbsp; Відновлені дати · '+i.repaired+' &nbsp; | &nbsp; Відхилені підписки · '+i.bad_sub+'</div><p class="hint">Суми ≤ 0 · '+i.nonpositive+' &nbsp; | &nbsp; Кінець до початку · '+i.backwards+' &nbsp; | &nbsp; Підписки без профілю · '+i.sub_orphan+' &nbsp; | &nbsp; Додаткові повтори подій · '+i.normalized+'</p></section><div class="grid">'+Object.entries(d.audit.distributions).map(([k,v])=>'<section><h3>'+esc(({events:'Події',plans:'Тарифи',...cols})[k])+'</h3>'+tbl(['Після очищення','Кількість'],Object.entries(v).map(([x,n])=>[esc(x),num(n)]))+'</section>').join('')+'</div>'}
+function brief(){return head('Висновок для керівника')+'<section class="hero"><div class="caps">Перша покупка за 28 днів</div><div class="big">'+pct(a.purchase,a.n)+' → '+pct(b.purchase,b.n)+'</div><p>'+esc(q.summary)+'</p></section><section><h2>На чому ґрунтується висновок</h2>'+tbl(['Показник','A · '+A,'B · '+B,'Зміна'],['w1','trial','purchase','verified'].map(k=>[d.labels[k],pct(a[k],a.n),pct(b[k],b.n),pp(100*(b[k]/b.n-a[k]/a.n))]))+'<p>Частка оплат серед учасників проби · '+pct(a.purchase,a.trial)+' → '+pct(b.purchase,b.trial)+'.</p></section><section><h2>Перший крок</h2><p>'+esc(q.next_step)+'</p><p class="muted">Гіпотези потребують перевірки. Витрати на канали в цих таблицях відсутні.</p></section>'}
+function render(){
+$('nav').innerHTML=tabs.map((s,i)=>'<button class="'+(page===i?'on':'')+'" aria-pressed="'+(page===i)+'">'+s+'</button>').join('')
+document.querySelectorAll('nav button').forEach((el,i)=>el.onclick=()=>{page=i;render()})
+$('page').innerHTML=[overview,segments,ideas,audit,brief][page]()
+if($('metric'))$('metric').onchange=e=>{m=e.target.value;render()}
+if($('dimension'))$('dimension').onchange=e=>{dim=e.target.value;render()}
+if($('table'))$('table').onchange=e=>{table=e.target.value;render()}}
+render()
+</script></html>

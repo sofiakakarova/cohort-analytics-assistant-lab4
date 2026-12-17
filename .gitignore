@@ -1,0 +1,9 @@
+data/
+*.csv
+.env*
+.venv/
+__pycache__/
+result.html
+months.html
+local.html
+live.html
